@@ -259,7 +259,7 @@ async function errorForm(page, form) {
         await page.evaluate(() => document.querySelectorAll('[required], [minlength], [maxlength], [pattern]').forEach((el) => {
             ['required', 'minlength', 'maxlength', 'pattern'].forEach((a) => el.removeAttribute(a));
         }));
-        await page.evaluate(() => document.querySelectorAll('input[type="email"]').forEach((el) => { el.type = 'text'; }));
+        await page.evaluate(() => document.querySelectorAll('form').forEach((form) => { form.noValidate = true; }));
     }
     const entries = Object.entries(form.fields);
     for (const [selector, value] of entries) {
@@ -268,6 +268,14 @@ async function errorForm(page, form) {
         await page.keyboard.press('Delete');
         if (value) await page.keyboard.type(value);
     }
+    // Move to the form's own submit button and press Enter, as a keyboard user
+    // would (Enter in a textarea only adds a line).
+    const lastSelector = entries[entries.length - 1][0];
+    await page.evaluate((sel) => {
+        const form = document.querySelector(sel).form;
+        const button = [...form.elements].find((el) => el.matches('button:not([type]), button[type="submit"], input[type="submit"]'));
+        button.focus();
+    }, lastSelector);
     await submitWithEnter(page);
     const path = new URL(page.url()).pathname;
 
