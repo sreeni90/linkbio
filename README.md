@@ -17,6 +17,16 @@ Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni
 - **Handles are never recycled silently:** a deleted profile's handle is retired. Only the same workspace can take it back, after confirming that old QR codes will open the new page.
 - **From the starter:** accounts, workspaces with member/manager/owner roles, invitations, an email outbox, a browser installer, portable backups and shared-hosting defaults.
 
+## Screenshots
+
+At 360 px, from the keyboard-only browser pass (more, and 1280 px versions, in [docs/screenshots](docs/screenshots/README.md)):
+
+<p>
+<img src="docs/screenshots/public-page-360.png" alt="Public page at 360 px with a long name and long link labels" width="200">
+<img src="docs/screenshots/profile-editor-360.png" alt="Profile editor at 360 px" width="200">
+<img src="docs/screenshots/share-360.png" alt="Share page with the QR code at 360 px" width="200">
+</p>
+
 ## Roles
 
 | Role | Can |
@@ -72,8 +82,7 @@ For a production install from the release ZIP with the browser installer, see [d
 
 - One handle per profile, fixed at creation. Custom domains, timed links and agency branding are not in this release.
 - Analytics days are UTC days, and the counts are events: one visitor can view or click many times.
-- No screenshots yet: the build environment had no browser.
-- A manual keyboard and 360 px pass in a real browser is still to be done (see [docs/CHECKS.md](docs/CHECKS.md)).
+- The keyboard pass at 360 px is scripted in headless Chrome; it has not been tried with a screen reader or on a real phone.
 
 ## Documentation
 

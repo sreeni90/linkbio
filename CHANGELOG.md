@@ -10,3 +10,7 @@
 - Daily view and click counters with no visitor data; analytics for 7 or 30 days.
 - Share screen with the canonical URL and QR code downloads (PNG and SVG).
 - `iconv` is now a required PHP extension (QR code encoding).
+- Browser pass for check S-T08 in GitHub Actions: headless Chrome at 360 px with long names, keyboard only, plus screenshots at 360 px and 1280 px.
+- Fixed: a field with help text kept only its error message for screen readers; it now announces both.
+- Fixed: a wrong current password in the change-password form also showed beside the profile form's password field; each form now keeps its own errors.
+- Fixed: the Share page scrolled sideways on a phone because the download buttons squeezed beside the QR code; they now drop below it.
