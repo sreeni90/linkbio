@@ -14,6 +14,9 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\Operator\OperatorController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileEditorController;
+use App\Http\Controllers\ProfileShareController;
+use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\TransferOwnershipController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceSettingsController;
@@ -21,6 +24,13 @@ use Illuminate\Support\Facades\Route;
 
 // Public pages
 Route::view('/', 'public.home')->name('home');
+
+// Published creator pages. Only the live snapshot is ever read here.
+Route::prefix('p/{handle}')->where(['handle' => '[A-Za-z0-9-]{3,30}'])->group(function () {
+    Route::get('/', [PublicProfileController::class, 'show'])->name('public.profile');
+    Route::get('/go/{key}', [PublicProfileController::class, 'go'])->where('key', '[a-z0-9]{1,16}')->name('public.go');
+    Route::get('/avatar/{hash}.png', [PublicProfileController::class, 'avatar'])->where('hash', '[a-f0-9]{12}')->name('public.avatar');
+});
 
 // Installer: closed until a setup secret exists, closed for good after setup.
 Route::prefix('install')->name('install.')->group(function () {
@@ -93,5 +103,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
+
+        // LinkBio: profiles are always loaded through the current workspace.
+        Route::get('/profiles', [ProfileEditorController::class, 'index'])->name('profiles.index');
+        Route::post('/profiles', [ProfileEditorController::class, 'store'])->name('profiles.store');
+        Route::prefix('/profiles/{profile}')->whereNumber('profile')->group(function () {
+            Route::get('/', [ProfileEditorController::class, 'edit'])->name('profiles.edit');
+            Route::put('/details', [ProfileEditorController::class, 'details'])->name('profiles.details');
+            Route::put('/appearance', [ProfileEditorController::class, 'appearance'])->name('profiles.appearance');
+            Route::post('/avatar', [ProfileEditorController::class, 'avatar'])->name('profiles.avatar.store');
+            Route::get('/avatar', [ProfileEditorController::class, 'draftAvatar'])->name('profiles.avatar');
+            Route::put('/links', [ProfileEditorController::class, 'links'])->name('profiles.links');
+            Route::get('/preview', [ProfileEditorController::class, 'preview'])->name('profiles.preview');
+            Route::post('/publish', [ProfileEditorController::class, 'publish'])->name('profiles.publish');
+            Route::post('/unpublish', [ProfileEditorController::class, 'unpublish'])->name('profiles.unpublish');
+            Route::delete('/', [ProfileEditorController::class, 'destroy'])->name('profiles.destroy');
+            Route::get('/share', [ProfileShareController::class, 'share'])->name('profiles.share');
+            Route::get('/qr.{format}', [ProfileShareController::class, 'qr'])->where('format', 'svg|png')->name('profiles.qr');
+            Route::get('/stats', [ProfileShareController::class, 'stats'])->name('profiles.stats');
+        });
     });
 });

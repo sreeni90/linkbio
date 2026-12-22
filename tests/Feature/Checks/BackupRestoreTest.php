@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Checks;
 
+use App\Actions\LinkBio\CreateProfile;
+use App\Actions\LinkBio\EditLinks;
+use App\Actions\LinkBio\PublishProfile;
+use App\Actions\LinkBio\UpdateProfile;
 use App\Livewire\Workspace\Members;
 use App\Models\Attachment;
 use App\Models\Invitation;
 use App\Models\Workspace;
 use App\Support\Backup;
 use App\Support\DatabaseTables;
+use App\Support\LinkBio\Metrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -133,5 +138,39 @@ class BackupRestoreTest extends TestCase
         $this->artisan('starter:restore', ['path' => $zip, '--database' => $this->target])
             ->expectsOutputToContain('Record counts match')->assertSuccessful();
         $this->assertContains('users', DatabaseTables::of($this->target));
+    }
+
+    public function test_linkbio_profiles_versions_counts_and_avatars_survive_a_restore(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $owner = $workspace->owner;
+        $profile = app(CreateProfile::class)->handle($owner, $workspace, ['handle' => 'mira', 'display_name' => 'Mira']);
+        app(EditLinks::class)->add($owner, $profile, ['label' => 'Booking', 'destination' => 'https://mira.example']);
+        $image = imagecreatetruecolor(64, 64);
+        ob_start();
+        imagepng($image);
+        app(UpdateProfile::class)->avatar($owner, $profile, UploadedFile::fake()->createWithContent('a.png', (string) ob_get_clean()));
+        app(PublishProfile::class)->handle($owner, $profile->refresh());
+        Metrics::record($profile, 'view');
+        $avatar = Storage::disk('local')->get($profile->refresh()->avatar_path);
+
+        $zip = $this->privateRoot.'/linkbio.zip';
+        $result = Backup::create($zip);
+        foreach (['profiles', 'links', 'profile_versions', 'daily_metrics', 'retired_handles'] as $table) {
+            $this->assertArrayHasKey($table, $result['manifest']['tables']);
+        }
+
+        $newRoot = $this->privateRoot.'/restored-linkbio';
+        File::ensureDirectoryExists($newRoot);
+        config(['filesystems.disks.local.root' => $newRoot]);
+        Storage::forgetDisk('local');
+
+        $restored = Backup::restore($zip, null, $this->target);
+        $this->assertSame($result['manifest']['tables'], $restored['counts']);
+        $db = DB::connection($this->target);
+        $row = $db->table('profiles')->where('handle', 'mira')->first();
+        $this->assertNotNull($row->published_version_id);
+        $this->assertSame(1, (int) $db->table('daily_metrics')->sum('count'));
+        $this->assertSame($avatar, Storage::disk('local')->get($row->avatar_path));
     }
 }

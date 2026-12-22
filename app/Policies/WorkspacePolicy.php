@@ -73,4 +73,9 @@ class WorkspacePolicy
     {
         return $this->atLeast($user, $workspace, Role::Owner);
     }
+
+    public function createProfile(User $user, Workspace $workspace): bool
+    {
+        return $this->atLeast($user, $workspace, Role::Member);
+    }
 }
