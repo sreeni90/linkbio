@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-22)
 
 - Generated from the shared starter 0.1.0 (eb6c821).
 - Profiles with unique lowercase handles. Handles of deleted profiles are retired and can only be reclaimed by the same workspace after confirmation.

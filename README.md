@@ -2,7 +2,7 @@
 
 Self-hosted creator pages. Publish one mobile page for every channel, change the order of your links without changing the shared address, and see which links get clicks, without tracking visitors.
 
-Status: **0.1.0, not yet released.** Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `.starter-origin`). The support matrix is provisional until the release checks pass on real hosts.
+Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni90/linkbio/releases/tag/v0.1.0)). Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `.starter-origin`). The support matrix is provisional until the release checks pass on real hosts.
 
 > **Example.** A photographer reserves `/p/mira`, adds a portfolio and a booking link, then prints a QR code. She moves the booking link to the top for wedding season and publishes again. The printed code still works and shows the new order.
 
