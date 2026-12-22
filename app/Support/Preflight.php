@@ -7,7 +7,7 @@ namespace App\Support;
  */
 class Preflight
 {
-    public const EXTENSIONS = ['ctype', 'curl', 'dom', 'fileinfo', 'filter', 'hash', 'mbstring', 'openssl', 'pcre', 'pdo', 'pdo_mysql', 'session', 'tokenizer', 'xml'];
+    public const EXTENSIONS = ['ctype', 'curl', 'dom', 'fileinfo', 'filter', 'hash', 'mbstring', 'openssl', 'pcre', 'pdo', 'pdo_mysql', 'session', 'tokenizer', 'xml', 'iconv'];
 
     /** @return list<array{label: string, ok: bool, detail: string, required: bool}> */
     public static function run(): array

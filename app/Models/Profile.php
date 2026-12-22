@@ -77,8 +77,17 @@ class Profile extends Model
         return array_merge($base, array_intersect_key($this->colors_json ?? [], $base));
     }
 
+    /**
+     * The canonical address, built from APP_URL rather than the request's Host
+     * header, so QR codes always point at the configured site.
+     */
     public function publicUrl(): string
     {
-        return route('public.profile', $this->handle);
+        return self::canonicalUrl($this->handle);
+    }
+
+    public static function canonicalUrl(string $handle): string
+    {
+        return rtrim((string) config('app.url'), '/').'/p/'.$handle;
     }
 }

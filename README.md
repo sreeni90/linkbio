@@ -1,54 +1,84 @@
 # LinkBio
 
-Built on the shared Laravel SaaS Starter 0.1.0. Replace this README with the product's own purpose, screenshot and demo before the first release.
+Self-hosted creator pages. Publish one mobile page for every channel, change the order of your links without changing the shared address, and see which links get clicks, without tracking visitors.
 
-A shared, self-hosted starting point for small Laravel SaaS applications. It provides accounts, workspaces with roles, invitations, private file uploads, an email outbox, a browser installer and portable backups, and it runs on ordinary shared hosting.
+Status: **0.1.0, not yet released.** Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `.starter-origin`). The support matrix is provisional until the release checks pass on real hosts.
 
-Ten independent applications are planned on top of it (LinkBio, ShortLink, FormKit, FeedBoard, DocSpace, TaskFlow, ClientDesk, InvoiceKit, SupportDesk and BookSlot). Each is generated from this starter as its own repository.
+> **Example.** A photographer reserves `/p/mira`, adds a portfolio and a booking link, then prints a QR code. She moves the booking link to the top for wedding season and publishes again. The printed code still works and shows the new order.
 
-Status: **0.1.0, not yet released.** Names and the support matrix are provisional until the release checks pass on real hosts.
+## Features
 
-## What you get
+- **Profiles:** reserve a 3–30 character lowercase handle, add a display name, a 160-character bio and an avatar cropped to a square.
+- **Links:** up to 50 ordered links (buttons or social links) per profile. Reorder by dragging or with keyboard Up/Down buttons, hide a link without deleting it. Only plain `http`/`https` addresses are accepted; scripts, credentials, control characters and other schemes are refused on save and again on publish.
+- **Drafts and publishing:** every edit goes to a private draft. A manager publishes an immutable snapshot, swapped in atomically. Unpublishing hides the page and every click link at once. Preview the draft at phone or wide width.
+- **Appearance:** five audited presets and four colours checked for readable contrast (WCAG AA, 4.5:1). No raw CSS or scripts.
+- **Sharing:** copy the canonical URL or download a QR code as PNG or SVG. The code always encodes `/p/{handle}`, so it survives reordering and republishing.
+- **Analytics:** daily page views and outbound clicks over 7 or 30 days, per link. Counts are aggregate events in UTC; no IP address, user agent, referrer or cookie is stored. Previews and browser prefetches are not counted.
+- **Handles are never recycled silently:** a deleted profile's handle is retired. Only the same workspace can take it back, after confirming that old QR codes will open the new page.
+- **From the starter:** accounts, workspaces with member/manager/owner roles, invitations, an email outbox, a browser installer, portable backups and shared-hosting defaults.
 
-- **Accounts:** registration modes (open, invite-only, closed), email verification, throttled sign-in, password reset and password confirmation.
-- **Workspaces:** members, managers and an owner; invitations accepted once with the matching verified address; removal that takes effect on the next click; ownership transfer and deletion behind password confirmation.
-- **Isolation:** every workspace route and Livewire action re-checks the active membership; records from other workspaces return 404.
-- **Private files:** content-checked uploads stored under random names outside the web root, downloaded only through a policy check.
-- **Email outbox:** saved work never depends on email. Failed emails stay visible and are retried by cron or by hand.
-- **Installer:** a browser installer gated by a one-time secret file, with read-only server checks, a resumable journal and a permanent close.
-- **Backups:** `starter:backup` and `starter:restore` produce and verify portable, optionally encrypted ZIPs without `mysqldump`.
-- **Interface:** Blade, Livewire and Tailwind; mobile menu, dark theme, keyboard-friendly forms with labelled fields.
+## Roles
+
+| Role | Can |
+| --- | --- |
+| Member | Create profiles, edit drafts, preview, share, read analytics. |
+| Manager | Everything a member can, plus publish, unpublish and delete profiles. |
+| Owner | Everything a manager can, plus the starter's member and workspace administration. |
+| Visitor | Sees only the last published version at `/p/{handle}`. No account needed. |
 
 ## Requirements
 
 | Component | Supported targets |
 | --- | --- |
-| PHP | 8.3 and 8.4 (web and CLI) |
+| PHP | 8.3 and 8.4 (web and CLI), with the extensions in [docs/INSTALL.md](docs/INSTALL.md). GD is needed for avatars and PNG QR codes. |
 | Laravel | 13.48 (security fixes until March 17, 2028) |
 | Database | MySQL 8.4 or MariaDB 10.11, InnoDB, utf8mb4 |
 | Services | SMTP recommended, cron optional. No Redis, queue worker, daemon or Docker. |
 
-Tested in development on PHP 8.3 with MariaDB 10.11, MySQL 8.0 and SQLite. MySQL 8.4 and PHP 8.4 are covered by CI. See [docs/CHECKS.md](docs/CHECKS.md).
-
 ## Quick start for developers
 
 ```bash
+git clone https://github.com/sreeni90/linkbio.git && cd linkbio
 composer install && npm ci && npm run build
 cp .env.example .env && php artisan key:generate
-# set DB_* in .env
+# create the database named in .env (linkbio) and set DB_* in .env, then:
 php artisan migrate
-php artisan starter:install
+php artisan starter:install --name="You" --email=you@example.org --workspace="Studio"
 php artisan serve
-php artisan test
 ```
+
+Sign in, open **Profiles**, reserve a handle, add two links and press **Publish**. Your page is at `http://127.0.0.1:8000/p/{handle}`. Open **Share** for the QR code and **Analytics** for counts.
+
+Run the tests with `php artisan test` (SQLite by default; set `DB_CONNECTION`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` to run them on MySQL or MariaDB).
+
+For a production install from the release ZIP with the browser installer, see [docs/INSTALL.md](docs/INSTALL.md). Set `APP_URL` to the public address: QR codes and canonical links are built from it.
+
+## Main routes
+
+| Method and path | Access | Behaviour |
+| --- | --- | --- |
+| `POST /w/{ws}/profiles` | Member | Reserve a handle. A collision is refused with a free alternative. |
+| `PUT /w/{ws}/profiles/{id}/links` | Member | Replace the ordered list. Accepts only keys of this profile; any invalid entry rejects the whole request. |
+| `POST /w/{ws}/profiles/{id}/publish` | Manager | Check every visible link, write a version and swap the live pointer. |
+| `GET /p/{handle}` | Public | The current snapshot, or 404. |
+| `GET /p/{handle}/go/{key}` | Public | Resolve the link from the live snapshot only, count the click and redirect (302). |
+| `GET /w/{ws}/profiles/{id}/stats` | Member | Daily counts for 7 or 30 days. |
+
+## Configuration
+
+`config/linkbio.php`: links per profile (`LINKBIO_MAX_LINKS`, default 50), profiles per workspace (`LINKBIO_MAX_PROFILES`, default 25), avatar size, reserved handles, theme presets and the minimum contrast ratio.
+
+## Known limits
+
+- One handle per profile, fixed at creation. Custom domains, timed links and agency branding are not in this release.
+- Analytics days are UTC days, and the counts are events: one visitor can view or click many times.
+- No screenshots yet: the build environment had no browser.
+- A manual keyboard and 360 px pass in a real browser is still to be done (see [docs/CHECKS.md](docs/CHECKS.md)).
 
 ## Documentation
 
-- [Install](docs/INSTALL.md): release ZIP with the browser installer, or a source checkout
-- [Hosting](docs/HOSTING.md): host checklist, cron, troubleshooting
-- [Upgrade](docs/UPGRADE.md) and [Backup and recovery](docs/RECOVERY.md)
-- [Architecture](docs/ARCHITECTURE.md) and [Generating an application](docs/GENERATING-AN-APP.md)
-- [Shared checks](docs/CHECKS.md) and the [release checklist](docs/release-checklist.md)
+- [Install](docs/INSTALL.md), [Hosting](docs/HOSTING.md), [Upgrade](docs/UPGRADE.md), [Backup and recovery](docs/RECOVERY.md)
+- [Architecture](docs/ARCHITECTURE.md) and [Checks](docs/CHECKS.md)
 - [Contributing](CONTRIBUTING.md), [Security policy](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

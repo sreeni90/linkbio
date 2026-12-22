@@ -1,5 +1,5 @@
 <x-layouts.guest :title="config('app.name')">
-    <p class="mb-6 text-zinc-700 dark:text-zinc-300">A self-hosted application built on the shared starter.</p>
+    <p class="mb-6 text-zinc-700 dark:text-zinc-300">One mobile page for every channel. Reorder links without changing the address, print a QR code once, and see which links get clicks, without tracking visitors.</p>
     <div class="flex flex-wrap gap-3">
         @auth
             <a href="{{ route('dashboard') }}" class="btn-primary">Open dashboard</a>

@@ -16,7 +16,7 @@
     @if ($preview)
         <meta name="robots" content="noindex, nofollow">
     @else
-        <link rel="canonical" href="{{ route('public.profile', $page['handle']) }}">
+        <link rel="canonical" href="{{ \App\Models\Profile::canonicalUrl($page['handle']) }}">
         <meta property="og:title" content="{{ $page['display_name'] }}">
         @if ($page['bio']) <meta name="description" content="{{ $page['bio'] }}"> @endif
     @endif

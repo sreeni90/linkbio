@@ -25,7 +25,9 @@
             <div class="min-w-0 flex-1">
                 <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">The code opens {{ $url }}. Printed codes keep working as long as this profile keeps the handle <strong>{{ $profile->handle }}</strong>. If the profile is unpublished or deleted, the code shows "not found".</p>
                 <div class="flex flex-wrap gap-2">
-                    <a class="btn-primary" href="{{ route('profiles.qr', [$workspace->slug, $profile->id, 'png']) }}">Download PNG</a>
+                    @if (function_exists('imagepng'))
+                        <a class="btn-primary" href="{{ route('profiles.qr', [$workspace->slug, $profile->id, 'png']) }}">Download PNG</a>
+                    @endif
                     <a class="btn-secondary" href="{{ route('profiles.qr', [$workspace->slug, $profile->id, 'svg']) }}">Download SVG (for print)</a>
                 </div>
             </div>

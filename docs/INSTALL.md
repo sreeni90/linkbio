@@ -5,7 +5,7 @@ There are two ways to install: the release ZIP with the browser installer (share
 ## Requirements
 
 - PHP 8.3 or 8.4 for both web and cron. Check them separately; panels often differ.
-- Extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pcre, pdo, pdo_mysql, session, tokenizer, xml. gd is optional.
+- Extensions: ctype, curl, dom, fileinfo, filter, hash, iconv, mbstring, openssl, pcre, pdo, pdo_mysql, session, tokenizer, xml. gd is optional: LinkBio needs it for avatars and PNG QR codes (SVG QR codes work without it).
 - MySQL 8.4 or MariaDB 10.11 with InnoDB and utf8mb4, an empty database and a user with full rights on it.
 - HTTPS on the address you will use.
 - Optional: authenticated SMTP with TLS, and a cron entry (see [HOSTING.md](HOSTING.md)).

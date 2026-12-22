@@ -12,11 +12,17 @@ Include the affected version, the steps to reproduce, and what an attacker could
 | --- | --- |
 | 0.1.x | Yes, until 0.2.0 is released plus 90 days |
 
-Releases built on this starter run Laravel 13, which receives security fixes until March 17, 2028.
+LinkBio runs Laravel 13, which receives security fixes until March 17, 2028.
 
 ## Disclosure
 
 Fixes are released as a patch version with an advisory that lists the affected versions, the impact and the update steps. Reporters are credited unless they ask not to be. Because each application generated from this starter is a separate repository, a starter fix is followed by a patch release in every affected application.
+
+## LinkBio specifics
+
+- Visitors only ever reach the published snapshot. Report any way to see a draft, follow a link that was not published, or redirect to a non-HTTP(S) address.
+- Analytics store aggregate counts only. Report anything that stores a visitor's IP address, user agent, referrer or a cookie.
+- A handle is never handed to another workspace. Report any way to take over a handle, including a deleted one.
 
 ## Scope notes for operators
 

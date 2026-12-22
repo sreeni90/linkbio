@@ -46,6 +46,18 @@ class ShareTest extends LinkBioTestCase
         $this->assertSame(url('/p/mira'), $decoded);
     }
 
+    public function test_the_qr_uses_the_configured_address_not_the_request_host(): void
+    {
+        config(['app.url' => 'https://links.example.org']);
+        $profile = $this->profile('mira', ['A' => 'https://a.example'], publish: true);
+
+        $this->actingAs($this->member)->withHeader('Host', 'evil.example')
+            ->get($this->route('profiles.share', $profile))->assertSee('https://links.example.org/p/mira')->assertDontSee('evil.example');
+        $png = $this->get($this->route('profiles.qr', $profile, ['format' => 'png']))->getContent();
+        $expected = Encoder::encode('https://links.example.org/p/mira', ErrorCorrectionLevel::M(), 'UTF-8')->getMatrix()->getWidth();
+        $this->assertSame(($expected + 8) * 12, getimagesizefromstring($png)[0]);
+    }
+
     public function test_the_same_qr_shows_the_new_order_after_republishing(): void
     {
         $profile = $this->profile('mira', ['Portfolio' => 'https://a.example', 'Booking' => 'https://b.example'], publish: true);

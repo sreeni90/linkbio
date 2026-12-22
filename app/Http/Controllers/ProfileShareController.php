@@ -32,6 +32,8 @@ class ProfileShareController extends Controller
         $record = $this->profile($current, $profile);
         $this->authorize('view', $record);
 
+        abort_if($format === 'png' && ! function_exists('imagepng'), 404);
+
         $name = 'linkbio-'.$record->handle.'-qr.'.$format;
         $body = $format === 'svg' ? QrCode::svg($record->publicUrl(), 1024) : QrCode::png($record->publicUrl());
 
