@@ -22,8 +22,9 @@
         <h2 id="qr-heading" class="mb-2 text-lg font-semibold">QR code</h2>
         <div class="flex flex-wrap items-start gap-6">
             <div class="rounded-md bg-white p-2" role="img" aria-label="QR code for {{ $url }}">{!! $qrSvg !!}</div>
-            <div class="min-w-0 flex-1">
-                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">The code opens {{ $url }}. Printed codes keep working as long as this profile keeps the handle <strong>{{ $profile->handle }}</strong>. If the profile is unpublished or deleted, the code shows "not found".</p>
+            {{-- basis-60 makes this column drop below the code on a phone instead of squeezing beside it. --}}
+            <div class="min-w-0 flex-1 basis-60">
+                <p class="mb-3 break-words text-sm text-zinc-700 dark:text-zinc-300">The code opens {{ $url }}. Printed codes keep working as long as this profile keeps the handle <strong>{{ $profile->handle }}</strong>. If the profile is unpublished or deleted, the code shows "not found".</p>
                 <div class="flex flex-wrap gap-2">
                     @if (function_exists('imagepng'))
                         <a class="btn-primary" href="{{ route('profiles.qr', [$workspace->slug, $profile->id, 'png']) }}">Download PNG</a>
