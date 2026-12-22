@@ -1,4 +1,53 @@
-# Shared checks
+# Checks
+
+Results of the LinkBio acceptance cases (A01-T01 to A01-T06) and the shared release cases (S-T01 to S-T10). The starter's own results are kept below for reference.
+
+## LinkBio run of 22 December 2026, 0.1.0 (pre-release)
+
+Environment: Laravel 13.48.0, Livewire 4.4.13, bacon/bacon-qr-code 3.1.1, PHP 8.3.6 (CLI and the PHP built-in web server), Composer 2.8.12, Node 22.24, MariaDB 10.11.14 and SQLite, zbar 0.23.93 for decoding QR codes. The automated suite (156 tests: the starter's 104 plus 52 for LinkBio) passed on MariaDB; on SQLite 155 passed and the MySQL-family full install was skipped as designed.
+
+Not run in this environment: MySQL 8.4 and PHP 8.4 (covered by the CI jobs once the code is on `main`), a real shared-hosting account, a real SMTP server, a real browser at 360 px, and scanning a printed code with a phone camera.
+
+### LinkBio cases
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| A01-T01 Reserve Mira after mira exists | Pass | `ProfileCreationTest`: "Mira" is normalised to "mira" and refused with "Try mira-2"; the first profile's row is unchanged; the unique index refuses a duplicate even when the check is skipped. Handles of deleted profiles are retired. |
+| A01-T02 Change a URL without publishing | Pass | `PublishingTest`: the click route still redirects to the old destination until a manager publishes; `?to=` and `?destination=` overrides are ignored. |
+| A01-T03 Script URL and a foreign link key | Pass | `LinkEditingTest`: `javascript:` is refused in the editor, in an edit and in the ordered `PUT`; a key from another profile rejects the whole `PUT` (422); existing links on both profiles are unchanged. `Destination` refuses 19 unsafe forms (other schemes, credentials, control and bidi characters, backslashes, protocol-relative). |
+| A01-T04 Move the last entry up by keyboard | Pass | `LinkEditingTest`: the Up buttons are real buttons with labels; two presses move "Booking" to the top, a fresh component (refresh) shows the saved order, and the published page shows it after publishing. Drag and drop (`wire:sort`) saves the same way. |
+| A01-T05 Unpublish and revisit a saved click link | Pass | `PublishingTest`: after unpublishing, `/p/mira` and the saved `/p/mira/go/{key}` return 404; republishing brings both back with a new version. |
+| A01-T06 Open a preview and click a preview link | Pass | `MetricsTest`: preview links go straight to the destination, not through the counting route; counters stay at zero. Prefetches and HEAD requests are not counted either. |
+
+Ticket completion conditions: handle uniqueness and ownership (A01-01), avatar, theme, order, preview and visibility persist (A01-02, `AppearanceAndAvatarTest`), draft edits stay private with phone and desktop user agents (A01-03), daily counters increment with no IP address, user agent or referrer stored in any table (A01-04, `MetricsTest`), and the exported QR decodes to the stable public URL (A01-05, `ShareTest`, decoded with zbar).
+
+**Demo script, over HTTP against `php artisan serve` on MariaDB:** sign in, create `/p/mira`, save two links, publish, download the PNG QR, decode it (`http://127.0.0.1:8010/p/mira`), open the page (Portfolio, Booking), follow the first link (302 to its destination), read analytics (2 views, 1 click), move Booking first: the public page still shows the old order; publish again: the QR file is byte-identical and the same address now shows Booking, Portfolio; the saved click link still redirects.
+
+**Release ZIP:** `scripts/build-release.sh 0.1.0` built `linkbio-0.1.0-install.zip` (no dev dependencies, no `.env`, no history). Installed into an empty MariaDB database with `starter:install` and served with the PHP web server: `/up` and `/login` 200; `/install`, `/p/nobody`, `/.env`, `/composer.json` and `/storage/logs/laravel.log` 404.
+
+### Shared cases on LinkBio
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| S-T01 Installer | Pass | Starter `InstallerTest` unchanged and passing; ZIP install: `/install` 404 after setup. |
+| S-T02 Cross-workspace replay | Pass | `SharedChecksTest`: every profile route (editor, preview, share, analytics, avatar, QR, details, appearance, links, publish, unpublish, delete) replayed from another workspace returns 404 under both workspace slugs; the target's profile, links, versions and activity log are unchanged. Livewire editor cannot be mounted for another workspace's profile. |
+| S-T03 Member removed with an open screen | Pass | `LinkEditingTest` and `SharedChecksTest`: the next Livewire action on the open link editor returns 404 and saves nothing; a removed manager cannot open the editor or publish. |
+| S-T04 Hidden fields | Pass | `ProfileCreationTest` and `SharedChecksTest`: `workspace_id`, `status` and `published_version_id` on create, and `profile_id`, `stable_key`, `position` and `id` on links are ignored; raw CSS and extra colour names are not read. |
+| S-T05 Repeat a public request | Pass, by design | Public requests are reads. Each repeated view or click is counted as another event, and the analytics screen says so ("events, not people"). Counters use one row per day and key (unique index plus upsert). Repeating a create returns the "handle taken" error. |
+| S-T06 SMTP and cron disabled | Pass | Starter `MailAndCronOutageTest` unchanged and passing. LinkBio sends no email and needs no cron: publishing, redirects and counting happen in the request. |
+| S-T07 Disallowed upload and private path | Pass | `AppearanceAndAvatarTest`: a PHP file named .png, an SVG with a script, a GIF with a script and a too-small image are refused and nothing is written. Avatars are re-encoded with GD, stored on the private disk and served only through the draft (members) or the live snapshot (public). Starter `PrivateFilesTest` passing. |
+| S-T08 Long labels, keyboard, 360 px | Partly verified | `SharedChecksTest`: every LinkBio control has a label, buttons have text, long names and URLs wrap, link buttons are at least 48 px tall, the public page sets the viewport. Reordering works with buttons as well as dragging. **Still to do:** a manual pass in a real browser at 360 px with keyboard only. |
+| S-T09 Restore a snapshot | Pass | `BackupRestoreTest`: a published profile with links, a version, a counter and an avatar restores into a separate database and file root; every table count matches and the avatar bytes match. |
+| S-T10 Upgrade the previous release | Not applicable | 0.1.0 is LinkBio's first release. |
+
+### Problems found and fixed during these checks
+
+- Reordering and deleting links used Eloquent's `except()`, which matches primary keys, not the links' stable keys, so positions drifted. The edit now uses a plain collection keyed by stable key.
+- Bidirectional control characters (for example U+202E) were accepted in link addresses. They are now refused.
+- QR codes and canonical links used the request's Host header. They now use `APP_URL`.
+
+# Starter shared checks (for reference)
+
 
 Results of the shared release cases (S-T01 to S-T10) for the starter. Each generated application repeats these with its own product cases before release.
 
