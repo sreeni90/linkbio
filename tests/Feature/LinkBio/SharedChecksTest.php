@@ -39,8 +39,16 @@ class SharedChecksTest extends LinkBioTestCase
             $this->post(route('profiles.publish', $args))->assertNotFound();
             $this->post(route('profiles.unpublish', $args))->assertNotFound();
             $this->delete(route('profiles.destroy', $args), ['confirm_handle' => 'nora'])->assertNotFound();
+            $this->get(route('profiles.domain', $args))->assertNotFound();
+            $this->post(route('profiles.domain.store', $args), ['hostname' => 'nora.attacker.example'])->assertNotFound();
+            $this->post(route('profiles.domain.verify', $args))->assertNotFound();
+            $this->delete(route('profiles.domain.destroy', $args), ['confirm_hostname' => 'x'])->assertNotFound();
         }
         $this->get(route('profiles.index', 'studio-2'))->assertNotFound();
+        $this->put(route('branding.update', 'studio-2'), ['agency_name' => 'Hijacked'])->assertNotFound();
+        $this->get(route('branding.logo', 'studio-2'))->assertNotFound();
+        $this->assertDatabaseCount('profile_domains', 0);
+        $this->assertDatabaseCount('workspace_brandings', 0);
         $this->post(route('profiles.store', 'studio-2'), ['handle' => 'sneaky', 'display_name' => 'X'])->assertNotFound();
 
         $this->assertEquals($before, [
@@ -88,12 +96,13 @@ class SharedChecksTest extends LinkBioTestCase
         $profile->forceFill(['display_name' => str_repeat('Long name ', 8), 'bio' => str_repeat('word ', 30)])->save();
 
         $this->actingAs($this->manager);
-        foreach (['profiles.edit', 'profiles.share', 'profiles.stats'] as $name) {
+        foreach (['profiles.edit', 'profiles.share', 'profiles.stats', 'profiles.domain'] as $name) {
             $html = $this->get($this->route($name, $profile))->assertOk()->getContent();
             $this->assertLabelled($html, $name);
             $this->assertStringContainsString('aria-current="page"', $html);
         }
         $this->assertLabelled($this->get(route('profiles.index', 'studio'))->getContent(), 'profiles.index');
+        $this->assertLabelled($this->get(route('branding.edit', 'studio'))->getContent(), 'branding.edit');
 
         $public = $this->get(route('public.profile', 'mira'))->assertOk()->getContent();
         $this->assertStringContainsString('name="viewport" content="width=device-width, initial-scale=1"', $public);

@@ -42,8 +42,10 @@
                     @if ($branding->logo_path)
                         <img src="{{ route('branding.logo', $workspace->slug) }}" alt="" class="h-8 w-auto max-w-32 rounded bg-white object-contain p-0.5">
                     @endif
-                    <span class="break-words">{{ $branding->agency_name }}</span>
-                    <span class="text-xs font-normal text-zinc-600 dark:text-zinc-400">on {{ config('app.name') }}</span>
+                    <span class="flex min-w-0 flex-col">
+                        <span class="break-words">{{ $branding->agency_name }}</span>
+                        <span class="text-xs font-normal text-zinc-600 dark:text-zinc-400">on {{ config('app.name') }}</span>
+                    </span>
                 </a>
             @else
                 <a href="{{ route('dashboard') }}" class="mr-auto font-semibold">{{ config('app.name') }}</a>

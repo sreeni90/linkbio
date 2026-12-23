@@ -68,7 +68,7 @@
         @endif
 
         @if ($credit = ($credit ?? null))
-            <footer class="mt-12 flex flex-wrap items-center justify-center gap-2 text-sm opacity-80">
+            <footer class="mt-12 flex flex-col items-center gap-2 text-center text-sm opacity-80">
                 @if ($credit['logo'])
                     <img src="{{ $credit['logo'] }}" alt="" class="h-6 w-auto max-w-24 object-contain">
                 @endif

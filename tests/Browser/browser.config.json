@@ -13,6 +13,7 @@
     "startPaths": [
         "/dashboard",
         "/w/{ws}/profiles",
+        "/w/{ws}/branding",
         "/profile",
         "/workspaces/create",
         "/operator"
@@ -29,7 +30,7 @@
         "/avatar",
         "/qr\\."
     ],
-    "maxPages": 30,
+    "maxPages": 40,
     "errorForms": [
         {
             "name": "sign in with a wrong password",
@@ -85,6 +86,24 @@
                 "#field-handle": "northern-gardeners",
                 "#field-display_name": "Another page that wants the same handle as the first one"
             }
+        },
+        {
+            "name": "custom domain with a path",
+            "path": "/w/{ws}/profiles/2/domain",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-hostname": "links.example.com/my-page"
+            }
+        },
+        {
+            "name": "agency branding without a name",
+            "path": "/w/{ws}/branding",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-agency_name": ""
+            }
         }
     ],
     "keyScreens": [
@@ -132,6 +151,26 @@
             "name": "settings",
             "match": "^/w/[^/]+/settings$",
             "label": "Workspace settings"
+        },
+        {
+            "name": "domain",
+            "match": "^/w/[^/]+/profiles/1/domain$",
+            "label": "Custom domain, verified"
+        },
+        {
+            "name": "domain-pending",
+            "match": "^/w/[^/]+/profiles/3/domain$",
+            "label": "Custom domain waiting for DNS"
+        },
+        {
+            "name": "domain-error",
+            "match": "^/w/[^/]+/profiles/2/domain-error$",
+            "label": "Custom domain with a path"
+        },
+        {
+            "name": "branding",
+            "match": "^/w/[^/]+/branding$",
+            "label": "Agency branding"
         }
     ]
 }
