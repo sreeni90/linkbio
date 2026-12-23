@@ -46,4 +46,10 @@ class ProfilePolicy
     {
         return $this->atLeast($user, $profile, Role::Manager);
     }
+
+    /** Custom domains change where visitors find the page, so they are a manager's decision. */
+    public function manageDomain(User $user, Profile $profile): bool
+    {
+        return $this->atLeast($user, $profile, Role::Manager);
+    }
 }

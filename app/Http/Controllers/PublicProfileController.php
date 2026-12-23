@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\DailyMetric;
 use App\Models\Profile;
+use App\Models\ProfileDomain;
 use App\Models\ProfileVersion;
 use App\Support\LinkBio\Destination;
 use App\Support\LinkBio\Metrics;
 use App\Support\LinkBio\Schedule;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,13 +18,64 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The visitor side. Everything here reads the published snapshot only: draft
  * rows, query strings and previews never change what a visitor sees or where
- * a click goes.
+ * a click goes. The same page is served at /p/{handle} on this site and at
+ * the root of a verified custom domain.
  */
 class PublicProfileController extends Controller
 {
     public function show(Request $request, string $handle): Response
     {
         [$profile, $version] = $this->live($handle);
+
+        return $this->page($request, $profile, $version,
+            fn (string $key) => route('public.go', [$profile->handle, $key]),
+            fn (string $hash) => route('public.avatar', [$profile->handle, $hash]));
+    }
+
+    public function go(Request $request, string $handle, string $key): RedirectResponse
+    {
+        [$profile, $version] = $this->live($handle);
+
+        return $this->redirect($request, $profile, $version, $key);
+    }
+
+    public function avatar(string $handle, string $hash): Response
+    {
+        [, $version] = $this->live($handle);
+
+        return $this->avatarImage($version, $hash);
+    }
+
+    /**
+     * A request on a verified custom domain. Only the page, its click links
+     * and its avatar exist there: no sign-in, dashboard or other profile.
+     */
+    public function forDomain(Request $request, ProfileDomain $domain): Response
+    {
+        abort_unless($request->isMethod('GET') || $request->isMethod('HEAD'), 404);
+        $profile = $domain->profile;
+        abort_unless($profile && $profile->isPublished(), 404);
+        $version = $profile->publishedVersion;
+        abort_unless($version && (int) $version->profile_id === (int) $profile->getKey(), 404);
+
+        $path = trim($request->path(), '/');
+
+        if ($path === '') {
+            return $this->page($request, $profile, $version, fn (string $key) => '/go/'.$key, fn (string $hash) => '/avatar/'.$hash.'.png');
+        }
+        if (preg_match('#^go/([a-z0-9]{1,16})$#', $path, $m)) {
+            return $this->redirect($request, $profile, $version, $m[1]);
+        }
+        if (preg_match('#^avatar/([a-f0-9]{12})\.png$#', $path, $m)) {
+            return $this->avatarImage($version, $m[1]);
+        }
+
+        abort(404);
+    }
+
+    /** @param Closure(string): string $goUrl @param Closure(string): string $avatarUrl */
+    private function page(Request $request, Profile $profile, ProfileVersion $version, Closure $goUrl, Closure $avatarUrl): Response
+    {
         $page = $version->snapshot();
         // Timed links outside their window are left out for this visit.
         $page['links'] = Schedule::live($page['links'] ?? []);
@@ -35,15 +88,16 @@ class PublicProfileController extends Controller
             'page' => $page,
             'preview' => false,
             'width' => null,
-            'avatarUrl' => $page['avatar'] ? route('public.avatar', [$handle, $page['avatar']['hash']]) : null,
+            'goUrl' => $goUrl,
+            'canonical' => $profile->canonicalAddress(),
+            'avatarUrl' => $page['avatar'] ? $avatarUrl($page['avatar']['hash']) : null,
         ]);
 
         return $this->publicHeaders($response);
     }
 
-    public function go(Request $request, string $handle, string $key): RedirectResponse
+    private function redirect(Request $request, Profile $profile, ProfileVersion $version, string $key): RedirectResponse
     {
-        [$profile, $version] = $this->live($handle);
         $link = ctype_alnum($key) ? $version->linkFor($key) : null;
 
         // A snapshot written before a rule change is still checked before redirecting,
@@ -62,9 +116,8 @@ class PublicProfileController extends Controller
         return $response;
     }
 
-    public function avatar(string $handle, string $hash): Response
+    private function avatarImage(ProfileVersion $version, string $hash): Response
     {
-        [, $version] = $this->live($handle);
         $avatar = $version->snapshot()['avatar'] ?? null;
         abort_unless($avatar && hash_equals($avatar['hash'], $hash) && Storage::disk('local')->exists($avatar['path']), 404);
 

@@ -5,7 +5,7 @@
     // Colours are validated #rrggbb values, so they are safe inside a style attribute.
     $pageStyle = "background-color: {$c['background']}; color: {$c['text']};";
     $buttonStyle = "background-color: {$c['button']}; color: {$c['button_text']};";
-    $href = fn ($link) => $preview ? $link['destination'] : route('public.go', [$page['handle'], $link['key']]);
+    $href = fn ($link) => $preview ? $link['destination'] : $goUrl($link['key']);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -16,7 +16,7 @@
     @if ($preview)
         <meta name="robots" content="noindex, nofollow">
     @else
-        <link rel="canonical" href="{{ \App\Models\Profile::canonicalUrl($page['handle']) }}">
+        <link rel="canonical" href="{{ $canonical }}">
         <meta property="og:title" content="{{ $page['display_name'] }}">
         @if ($page['bio']) <meta name="description" content="{{ $page['bio'] }}"> @endif
     @endif

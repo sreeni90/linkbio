@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Support\CurrentWorkspace;
 use App\Support\Installation;
+use App\Support\LinkBio\Dns\DnsResolver;
+use App\Support\LinkBio\Dns\SystemDnsResolver;
 use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CurrentWorkspace::class);
         $this->app->scoped(Settings::class);
+        $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
 
         // Before setup there is no APP_KEY. A temporary private key signs the
         // installer session only; setup writes the real key.
@@ -33,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('installer', fn (Request $request) => Limit::perMinute(5)->by('installer|'.$request->ip()));
         RateLimiter::for('auth-mail', fn (Request $request) => Limit::perMinute(6)->by('auth-mail|'.($request->user()?->getKey() ?: $request->ip())));
+        RateLimiter::for('domain-checks', fn (Request $request) => Limit::perMinute(6)->by('domain-checks|'.($request->user()?->getKey() ?: $request->ip())));
         RateLimiter::for('invitations', fn (Request $request) => Limit::perMinute(10)->by('invitations|'.$request->ip()));
 
         Livewire::addPersistentMiddleware([ResolveWorkspace::class]);

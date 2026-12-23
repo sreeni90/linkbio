@@ -12,8 +12,10 @@ use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\Operator\DomainReviewController;
 use App\Http\Controllers\Operator\OperatorController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileDomainController;
 use App\Http\Controllers\ProfileEditorController;
 use App\Http\Controllers\ProfileShareController;
 use App\Http\Controllers\PublicProfileController;
@@ -84,6 +86,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [OperatorController::class, 'show'])->name('show');
         Route::put('/', [OperatorController::class, 'update'])->name('update');
         Route::post('/test-mail', [OperatorController::class, 'testMail'])->middleware('throttle:auth-mail')->name('test-mail');
+        Route::get('/domains', [DomainReviewController::class, 'index'])->name('domains.index');
+        Route::post('/domains/{domain}/suspend', [DomainReviewController::class, 'suspend'])->whereNumber('domain')->name('domains.suspend');
+        Route::post('/domains/{domain}/restore', [DomainReviewController::class, 'restore'])->whereNumber('domain')->name('domains.restore');
     });
 
     // Workspace routes resolve {ws} through the user's active membership.
@@ -121,6 +126,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/share', [ProfileShareController::class, 'share'])->name('profiles.share');
             Route::get('/qr.{format}', [ProfileShareController::class, 'qr'])->where('format', 'svg|png')->name('profiles.qr');
             Route::get('/stats', [ProfileShareController::class, 'stats'])->name('profiles.stats');
+            Route::get('/domain', [ProfileDomainController::class, 'show'])->name('profiles.domain');
+            Route::post('/domain', [ProfileDomainController::class, 'store'])->name('profiles.domain.store');
+            Route::post('/domain/verify', [ProfileDomainController::class, 'verify'])->middleware('throttle:domain-checks')->name('profiles.domain.verify');
+            Route::delete('/domain', [ProfileDomainController::class, 'destroy'])->name('profiles.domain.destroy');
         });
     });
 });

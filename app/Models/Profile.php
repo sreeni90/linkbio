@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A creator page. Visitors only ever see the published snapshot; the row and
@@ -55,6 +56,25 @@ class Profile extends Model
     public function metrics(): HasMany
     {
         return $this->hasMany(DailyMetric::class);
+    }
+
+    public function domain(): HasOne
+    {
+        return $this->hasOne(ProfileDomain::class);
+    }
+
+    /** The page address on its custom domain, while that domain is verified and not suspended. */
+    public function domainUrl(): ?string
+    {
+        $domain = $this->domain;
+
+        return $domain && $domain->isActive() ? $domain->url() : null;
+    }
+
+    /** The address search engines should index: the custom domain when one is active. */
+    public function canonicalAddress(): string
+    {
+        return $this->domainUrl() ?? $this->publicUrl();
     }
 
     public function isPublished(): bool

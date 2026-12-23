@@ -40,4 +40,12 @@ return [
     // Minimum WCAG contrast ratio for text and buttons (AA for normal text).
     'min_contrast' => 4.5,
 
+    'domains' => [
+        // Custom domains a single workspace may hold (one per profile).
+        'max_per_workspace' => (int) env('LINKBIO_MAX_DOMAINS', 25),
+        // The address a custom domain's CNAME (or A record) should point at.
+        // Shown on the Domain screen. Defaults to the host in APP_URL.
+        'target' => env('LINKBIO_DOMAIN_TARGET'),
+    ],
+
 ];

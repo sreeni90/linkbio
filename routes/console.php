@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\LinkBio\Domains\RecheckProfileDomains;
 use App\Models\Invitation;
 use App\Support\Outbox;
 use App\Support\Scheduler;
@@ -25,6 +26,12 @@ Artisan::command('invitations:purge {--days=30}', function () {
     $this->info("Removed {$count} expired or revoked invitations.");
 })->purpose('Remove old expired and revoked invitations');
 
+Artisan::command('domains:recheck', function (RecheckProfileDomains $recheck) {
+    $result = $recheck->handle();
+    $this->info("Checked {$result['checked']} domains; {$result['lapsed']} stopped serving after failed checks.");
+})->purpose('Check that verified custom domains still publish their TXT record');
+
 Schedule::command('starter:heartbeat')->everyMinute();
 Schedule::command('deliveries:retry')->everyMinute()->withoutOverlapping(10);
 Schedule::command('invitations:purge')->daily();
+Schedule::command('domains:recheck')->dailyAt('03:17')->withoutOverlapping(60);

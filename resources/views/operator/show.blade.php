@@ -45,6 +45,12 @@
             </p>
         </section>
 
+        <section class="card" aria-labelledby="domains-heading">
+            <h2 id="domains-heading" class="mb-2 text-lg font-semibold">Custom domains</h2>
+            <p class="mb-3 text-sm">Review the domains profiles use and suspend one that is abused.</p>
+            <a class="btn-secondary" href="{{ route('operator.domains.index') }}">Review custom domains</a>
+        </section>
+
         <section class="card" aria-labelledby="env-heading">
             <h2 id="env-heading" class="mb-2 text-lg font-semibold">Environment</h2>
             <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">

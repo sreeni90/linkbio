@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CustomDomainHost;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\EnsureOperator;
 use App\Http\Middleware\RequireRecentPassword;
@@ -17,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Custom domains are answered before routing, so they never start a session or set a cookie.
+        $middleware->append(CustomDomainHost::class);
         $middleware->web(prepend: [EnsureInstalled::class], append: [SecurityHeaders::class]);
         $middleware->alias([
             'workspace' => ResolveWorkspace::class,

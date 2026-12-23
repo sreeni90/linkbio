@@ -24,6 +24,8 @@ class ProfileShareController extends Controller
             'profile' => $record,
             'url' => $record->publicUrl(),
             'qrSvg' => QrCode::svg($record->publicUrl(), 240),
+            'domainUrl' => $record->domainUrl(),
+            'domainQrSvg' => $record->domainUrl() ? QrCode::svg($record->domainUrl(), 240) : null,
         ]);
     }
 
@@ -34,8 +36,12 @@ class ProfileShareController extends Controller
 
         abort_if($format === 'png' && ! function_exists('imagepng'), 404);
 
-        $name = 'linkbio-'.$record->handle.'-qr.'.$format;
-        $body = $format === 'svg' ? QrCode::svg($record->publicUrl(), 1024) : QrCode::png($record->publicUrl());
+        // ?address=domain gives a code for the custom domain, while it is active.
+        $forDomain = $request->query('address') === 'domain';
+        $url = $forDomain ? ($record->domainUrl() ?? abort(404)) : $record->publicUrl();
+
+        $name = 'linkbio-'.$record->handle.($forDomain ? '-domain' : '').'-qr.'.$format;
+        $body = $format === 'svg' ? QrCode::svg($url, 1024) : QrCode::png($url);
 
         return response($body, 200, [
             'Content-Type' => $format === 'svg' ? 'image/svg+xml' : 'image/png',
