@@ -1,6 +1,21 @@
 # Checks
 
-Results of the LinkBio acceptance cases (A01-T01 to A01-T06) and the shared release cases (S-T01 to S-T10). The starter's own results are kept below for reference.
+Results of the LinkBio acceptance cases (A01-T01 to A01-T06), the checks for the 0.2.0 features and the shared release cases (S-T01 to S-T10). The starter's own results are kept below for reference.
+
+## LinkBio run of 23 December 2026, 0.2.0 features (pre-release)
+
+Scope: timed links, custom domains and agency branding, on top of 0.1.0. Environment: Laravel 13.49.0, Livewire 4.4.13, PHP 8.3.6, Node 22.24, MariaDB 10.11 and SQLite, headless Chromium for the browser pass. The automated suite (225 tests: 67 new) passed on SQLite and on MariaDB; the full browser install and the second-database restore were skipped as designed (they need extra empty databases).
+
+| Feature | Result | Evidence |
+| --- | --- | --- |
+| Timed links | Pass | `TimedLinksTest` and `ScheduleTest`: times entered in the workspace time zone (Asia/Kolkata in the test) are stored in UTC and shown back the same way; a published link is hidden and its click link 404s before the start and from the end, and shows in between, without publishing again; only clicks inside the window are counted; a schedule change in the draft does not reach visitors until publishing; end before start, 31 February, 24:00, a time inside the clock-change gap and free text are refused and nothing changes; the ordered `PUT` reads, writes and keeps schedules. |
+| Custom domains | Pass | `CustomDomainTest` and `HostnameTest` (fake DNS resolver): managers only; bad hosts (paths, ports, IPs, single labels, the site's own host) refused; the exact TXT value is required and a failed lookup is reported as such; a verified host serves only the page, `/go/{key}`, the avatar and the credit logo, sets no session cookie, follows publishing and unpublishing, and 404s every other path including `/login` and `/p/{handle}`; an unverified claim serves nothing; the first workspace to verify a host wins; the daily recheck stops a domain after three missing records and ignores failed lookups; operators suspend (410) and restore; removal needs the host typed; deleting the profile removes the domain. |
+| Agency branding | Pass | `AgencyBrandingTest`: managers only; name, website (same URL rules as links) and accent colour (white text contrast at least 4.5:1) validated; logos re-encoded and scaled to fit 320 × 96, non-images and SVG refused, old files deleted; members see the brand in the header; the "Page by" credit follows the published snapshot's choice, while the name, link and logo are read live; the credit logo is served only for a published page that shows the credit; works on a custom domain. |
+| S-T02 for the new routes | Pass | `SharedChecksTest`: the Domain routes and branding routes replayed from another workspace return 404 and write nothing. |
+| S-T08 for the new screens | Pass | Browser pass run locally in headless Chromium at 360 px with the long demo names: 38 checks, 0 problems, including the branding page, the Domain tab (verified, waiting for DNS, and a host with a path as an error form) and the operator's domain review. Screenshots in [docs/screenshots](screenshots/README.md). |
+| S-T10 Upgrade from 0.1.0 | Pass | A 0.1.0 install (d945d81) on MariaDB with the demo data was migrated with this code: the three new migrations ran, the old published snapshot (written without schedule keys) still renders and its click link still redirects, and existing profiles default to showing the agency credit. |
+
+Not run here: a live DNS lookup, a real custom domain with a TLS certificate behind a web server, MySQL 8.4 and PHP 8.4 (the CI jobs cover those), and a screen reader or real phone.
 
 ## LinkBio run of 22 December 2026, 0.1.0 (pre-release)
 

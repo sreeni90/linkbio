@@ -39,8 +39,19 @@ Use the panel's actual PHP binary and path. If the panel has separate time field
 | Email retries | Every minute, bounded batches (`deliveries:retry`). | Owners see "Email not sent yet" and can press **Retry**. |
 | Expired invitations | Removed daily after 30 days (`invitations:purge`). | Still refused on every request; rows stay until removed. |
 | Heartbeat | Recorded every minute (`starter:heartbeat`). | Dashboard and **Installation** say scheduled tasks are not running. |
+| Custom domain recheck | Daily (`domains:recheck`); a domain stops serving after three missing TXT records. | Verified domains keep serving even if their record is removed. |
 
 On a five-minute plan everything still works; retries just happen less often.
+
+## Custom domains
+
+A custom domain shows one profile at the root of its own host, such as `links.example.com`. Three things must be true before visitors see it:
+
+1. A manager has verified it on the profile's **Domain** tab with the DNS TXT record shown there (`_linkbio-challenge.<host>`).
+2. The domain's DNS points at this site: a CNAME to the host in `APP_URL` (or `LINKBIO_DOMAIN_TARGET` if you set one), or an A record to the server.
+3. The web server answers for the domain with a TLS certificate and sends it to the same `public/` folder as the main site. On cPanel-style hosting, add it as an alias (parked) domain of the site and use the panel's AutoSSL; on your own server, add it to the site's `server_name` or `ServerAlias` and issue a certificate (for example with Certbot).
+
+LinkBio never fetches anything from the domain and does not issue certificates. On a verified host it serves only `/`, `/go/{key}`, `/avatar/…` and `/credit/…`; every other path is 404, and no session cookie is set. A host that someone added but has not verified also answers 404. Keep the cron entry: `domains:recheck` runs daily at 03:17 and stops a domain whose TXT record has been missing for three checks in a row.
 
 ## Never expose the project root
 

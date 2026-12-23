@@ -15,3 +15,7 @@ To take them again, run the `Browser pass` workflow from the Actions tab and dow
 | Statistics | <img src="stats-360.png" alt="Statistics at 360 px" width="180"> | <img src="stats-1280.png" alt="Statistics at 1280 px" width="420"> |
 | Members | <img src="members-360.png" alt="Members at 360 px" width="180"> | <img src="members-1280.png" alt="Members at 1280 px" width="420"> |
 | Workspace settings | <img src="settings-360.png" alt="Workspace settings at 360 px" width="180"> | <img src="settings-1280.png" alt="Workspace settings at 1280 px" width="420"> |
+| Custom domain, verified | <img src="domain-360.png" alt="Custom domain, verified, at 360 px" width="180"> | <img src="domain-1280.png" alt="Custom domain, verified, at 1280 px" width="420"> |
+| Custom domain waiting for DNS | <img src="domain-pending-360.png" alt="Custom domain waiting for DNS at 360 px" width="180"> | <img src="domain-pending-1280.png" alt="Custom domain waiting for DNS at 1280 px" width="420"> |
+| Custom domain with a path | <img src="domain-error-360.png" alt="Custom domain with a path at 360 px" width="180"> | <img src="domain-error-1280.png" alt="Custom domain with a path at 1280 px" width="420"> |
+| Agency branding | <img src="branding-360.png" alt="Agency branding at 360 px" width="180"> | <img src="branding-1280.png" alt="Agency branding at 1280 px" width="420"> |

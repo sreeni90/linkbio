@@ -59,13 +59,16 @@ Registration never grants a membership. Invitations are accepted once, by POST, 
 
 | Piece | Where |
 | --- | --- |
-| Tables | `profiles`, `links`, `profile_versions`, `daily_metrics`, `retired_handles` (`database/migrations/2026_12_22_000200_create_linkbio_tables.php`) |
-| Use cases | `app/Actions/LinkBio/`: create, update (details, appearance, avatar), edit links, publish, unpublish, delete |
-| Rules | `app/Support/LinkBio/`: `Handle`, `Destination` (URL safety), `Contrast`, `Snapshot`, `Metrics`, `Avatar`, `QrCode` |
+| Tables | `profiles`, `links`, `profile_versions`, `daily_metrics`, `retired_handles` (`database/migrations/2026_12_22_000200_create_linkbio_tables.php`); `links.starts_at`/`ends_at`, `profile_domains`, `workspace_brandings` and `profiles.show_agency_credit` (the 2026_12_23 migrations) |
+| Use cases | `app/Actions/LinkBio/`: create, update (details, appearance, avatar), edit links, publish, unpublish, delete, update branding; `Domains/`: add, verify, remove, recheck, moderate |
+| Rules | `app/Support/LinkBio/`: `Handle`, `Destination` (URL safety), `Contrast`, `Snapshot`, `Metrics`, `Avatar`, `QrCode`, `Schedule` (timed links), `Hostname`, `Dns\*`, `BrandLogo`, `AgencyCredit` |
 | Screens | `ProfileEditorController`, `ProfileShareController`, the `Profiles\Links` Livewire list, and `PublicProfileController` for `/p/{handle}` |
-| Permissions | `ProfilePolicy`: members edit drafts and read analytics; managers publish, unpublish and delete |
+| Permissions | `ProfilePolicy`: members edit drafts and read analytics; managers publish, unpublish, delete and manage the custom domain. `WorkspacePolicy::manageBranding`: managers. Operators review domains (`Operator\DomainReviewController`). |
 
 - **Draft and live are separate.** The `profiles` and `links` rows are the draft. Publishing serialises the visible links into an immutable `profile_versions` row and moves `published_version_id` in the same transaction, holding the profile row lock. Public routes read only that snapshot, so a draft edit, a query string or a preview can never change what a visitor sees or where a click goes.
 - **Stable keys.** Each link has a random `stable_key`, unique per profile. Click URLs are `/p/{handle}/go/{key}`, so reordering keeps saved links working. All link edits run with the profile row locked and look keys up through that profile.
 - **Counting.** `Metrics::record()` upserts one row per profile, UTC day, event type and link key, incrementing a counter. Nothing about the visitor is written. Failures are logged and ignored so the redirect still happens.
 - **Avatars** live under `workspaces/{id}/avatars/` on the private disk, so `starter:backup` includes them. The file referenced by the live snapshot is kept until a newer version replaces it.
+- **Timed links.** `starts_at` and `ends_at` are stored in UTC and copied into the snapshot as ISO 8601 strings. `Schedule::live()` filters the snapshot on every page view and `/go/{key}` returns 404 outside the window, so nothing needs to run on a timer and no republish is needed. Old snapshots without the keys are always live.
+- **Custom domains.** `CustomDomainHost` is global middleware, so it runs before routing and the `web` group: a request whose host matches `profile_domains.verified_hostname` is answered by `PublicProfileController::forDomain()` with only the page, `/go/{key}`, `/avatar/…` and `/credit/…`, and never starts a session. The unique index on `verified_hostname` lets only one profile serve a host; several workspaces may wait on the same claim. Verification only asks DNS for a TXT record (`Dns\DnsResolver`, faked in tests).
+- **Agency branding** is one `workspace_brandings` row. The logo is re-encoded with GD under `workspaces/{id}/branding/`. Whether a page shows the credit is part of its draft and snapshot; the agency's name, link and logo are read live when the page is shown.
