@@ -6,7 +6,9 @@ use App\Actions\LinkBio\EditLinks;
 use App\Livewire\Concerns\BelongsToWorkspace;
 use App\Models\Link;
 use App\Models\Profile;
+use App\Support\LinkBio\Schedule;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -35,6 +37,11 @@ class Links extends Component
     public string $editDestination = '';
 
     public string $editKind = 'link';
+
+    /** Timed link window, as datetime-local values in the workspace time zone. Empty means no limit. */
+    public string $editStartsAt = '';
+
+    public string $editEndsAt = '';
 
     public ?string $status = null;
 
@@ -75,11 +82,19 @@ class Links extends Component
         $this->editLabel = $link->label;
         $this->editDestination = $link->destination;
         $this->editKind = $link->kind;
+        $timezone = $this->timezone();
+        $this->editStartsAt = Schedule::inputValue($link->starts_at, $timezone);
+        $this->editEndsAt = Schedule::inputValue($link->ends_at, $timezone);
+    }
+
+    private function timezone(): string
+    {
+        return $this->workspace()->timezone ?: 'UTC';
     }
 
     public function cancelEdit(): void
     {
-        $this->reset('editing', 'editLabel', 'editDestination', 'editKind');
+        $this->reset('editing', 'editLabel', 'editDestination', 'editKind', 'editStartsAt', 'editEndsAt');
     }
 
     public function saveEdit(EditLinks $edit): void
@@ -90,11 +105,12 @@ class Links extends Component
         try {
             $edit->update(auth()->user(), $this->editable(), $this->editing, [
                 'kind' => $this->editKind, 'label' => $this->editLabel, 'destination' => $this->editDestination,
+                'starts_at' => $this->editStartsAt, 'ends_at' => $this->editEndsAt,
             ]);
         } catch (ValidationException $e) {
             // Show errors next to the edit fields.
             throw ValidationException::withMessages(collect($e->errors())
-                ->mapWithKeys(fn ($messages, $field) => ['edit'.ucfirst($field) => $messages])->all());
+                ->mapWithKeys(fn ($messages, $field) => ['edit'.Str::studly($field) => $messages])->all());
         }
         $this->cancelEdit();
         $this->announce('Link saved to the draft.');
@@ -145,6 +161,7 @@ class Links extends Component
             'links' => $profile->links()->get(),
             'max' => (int) config('linkbio.max_links'),
             'kinds' => Link::KINDS,
+            'timezone' => $this->timezone(),
         ]);
     }
 }

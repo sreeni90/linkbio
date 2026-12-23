@@ -13,7 +13,7 @@ class Link extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'position' => 'integer'];
+        return ['enabled' => 'boolean', 'position' => 'integer', 'starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
     }
 
     public function profile(): BelongsTo

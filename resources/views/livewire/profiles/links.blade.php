@@ -37,6 +37,20 @@
                                     <option value="social">Social link</option>
                                 </select>
                             </div>
+                            <fieldset class="grid gap-3 sm:col-span-2 sm:grid-cols-2" aria-describedby="schedule-help-{{ $link->stable_key }}">
+                                <legend class="text-sm font-medium">Schedule (optional)</legend>
+                                <p id="schedule-help-{{ $link->stable_key }}" class="text-sm text-zinc-600 sm:col-span-2 dark:text-zinc-400">Times are in {{ $timezone }}. Visitors see the link only between these times, once the page is published. Leave both empty to always show it.</p>
+                                <div>
+                                    <label for="edit-start-{{ $link->stable_key }}" class="block text-sm font-medium">Show from</label>
+                                    <input id="edit-start-{{ $link->stable_key }}" wire:model="editStartsAt" type="datetime-local" class="field-input">
+                                    @error('editStartsAt') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label for="edit-end-{{ $link->stable_key }}" class="block text-sm font-medium">Hide from</label>
+                                    <input id="edit-end-{{ $link->stable_key }}" wire:model="editEndsAt" type="datetime-local" class="field-input">
+                                    @error('editEndsAt') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                                </div>
+                            </fieldset>
                             <div class="flex items-end gap-2">
                                 <button type="submit" class="btn-primary">Save</button>
                                 <button type="button" wire:click="cancelEdit" class="btn-secondary">Cancel</button>
@@ -51,6 +65,9 @@
                                     @unless ($link->enabled) <span class="text-xs font-normal text-zinc-600 dark:text-zinc-400">(hidden)</span> @endunless
                                 </p>
                                 <p class="text-sm break-all text-zinc-600 dark:text-zinc-400">{{ $link->destination }}</p>
+                                @if ($schedule = \App\Support\LinkBio\Schedule::describe($link->starts_at, $link->ends_at, $timezone))
+                                    <p class="text-sm text-zinc-700 dark:text-zinc-300">{{ $schedule }} ({{ $timezone }})</p>
+                                @endif
                             </div>
                             <div class="flex flex-wrap gap-1">
                                 <button type="button" wire:click="moveUp('{{ $link->stable_key }}')" class="btn-secondary" @disabled($index === 0) aria-label="Move {{ $link->label }} up">Up</button>
@@ -69,6 +86,7 @@
     @if ($links->count() < $max)
         <form wire:submit="add" class="grid gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-2 dark:border-zinc-700">
             <h3 class="text-base font-semibold sm:col-span-2">Add a link</h3>
+            <p class="text-sm text-zinc-600 sm:col-span-2 dark:text-zinc-400">To show a link only for a while, add it, then choose Edit to set its schedule.</p>
             <div>
                 <label for="new-label" class="block text-sm font-medium">Label</label>
                 <input id="new-label" wire:model="label" class="field-input" maxlength="80" required placeholder="Portfolio">

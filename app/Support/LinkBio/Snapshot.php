@@ -22,6 +22,9 @@ class Snapshot
                 'kind' => $link->kind,
                 'label' => $link->label,
                 'destination' => $link->destination,
+                // Visibility between these times is worked out on every visit.
+                'starts_at' => $link->starts_at?->utc()->toIso8601ZuluString(),
+                'ends_at' => $link->ends_at?->utc()->toIso8601ZuluString(),
             ])->values()->all(),
         ];
     }

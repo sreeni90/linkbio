@@ -11,6 +11,7 @@ use App\Actions\LinkBio\UpdateProfile;
 use App\Models\Profile;
 use App\Support\CurrentWorkspace;
 use App\Support\LinkBio\Avatar;
+use App\Support\LinkBio\Schedule;
 use App\Support\LinkBio\Snapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -144,6 +145,7 @@ class ProfileEditorController extends Controller
             return response()->json(['links' => $record->links()->get()->map(fn ($link) => [
                 'key' => $link->stable_key, 'kind' => $link->kind, 'label' => $link->label,
                 'destination' => $link->destination, 'enabled' => $link->enabled,
+                'starts_at' => $link->starts_at?->toIso8601ZuluString(), 'ends_at' => $link->ends_at?->toIso8601ZuluString(),
             ])]);
         }
 
@@ -156,9 +158,14 @@ class ProfileEditorController extends Controller
         $this->authorize('view', $record);
 
         $snapshot = Snapshot::fromDraft($record);
+        // The preview shows what a visitor would see right now.
+        $live = Schedule::live($snapshot['links']);
+        $hidden = count($snapshot['links']) - count($live);
+        $snapshot['links'] = $live;
 
         return view('public.profile.show', [
             'page' => $snapshot,
+            'hiddenBySchedule' => $hidden,
             'preview' => true,
             'width' => $request->query('width') === 'wide' ? 'wide' : 'narrow',
             'profile' => $record,

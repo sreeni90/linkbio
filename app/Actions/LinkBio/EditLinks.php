@@ -7,6 +7,7 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Support\ActivityLogger;
 use App\Support\LinkBio\Destination;
+use App\Support\LinkBio\Schedule;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -48,12 +49,13 @@ class EditLinks
                     }
                     $seen[$key] = true;
                 }
-                $clean[] = ['key' => $key ?: null] + $this->validEntry($entry, "links.$i.");
+                $current = $key ? $existing[$key] : null;
+                $clean[] = ['key' => $key ?: null] + $this->validEntry($locked, $entry, "links.$i.", $current);
             }
 
             $existing->except(array_keys($seen))->each->delete();
             foreach ($clean as $position => $entry) {
-                $values = ['kind' => $entry['kind'], 'label' => $entry['label'], 'destination' => $entry['destination'], 'enabled' => $entry['enabled'], 'position' => $position];
+                $values = array_intersect_key($entry, array_flip(['kind', 'label', 'destination', 'enabled', 'starts_at', 'ends_at'])) + ['position' => $position];
                 if ($entry['key']) {
                     $existing[$entry['key']]->fill($values)->save();
                 } else {
@@ -72,7 +74,7 @@ class EditLinks
             if ($existing->count() >= $max) {
                 throw ValidationException::withMessages(['label' => "A profile can hold at most $max links."]);
             }
-            $values = $this->validEntry($entry);
+            $values = $this->validEntry($locked, $entry);
             $link = $locked->links()->create($values + [
                 'stable_key' => $this->newKey($locked),
                 'position' => $existing->count(),
@@ -87,7 +89,7 @@ class EditLinks
     {
         return $this->locked($actor, $profile, 'link.updated', function (Profile $locked, Collection $existing) use ($key, $entry) {
             $link = $this->find($existing, $key);
-            $link->fill($this->validEntry($entry + ['enabled' => $link->enabled]))->save();
+            $link->fill($this->validEntry($locked, $entry + ['enabled' => $link->enabled], '', $link))->save();
         });
     }
 
@@ -129,12 +131,19 @@ class EditLinks
         return $this->move($actor, $profile, $key, $current + $offset);
     }
 
-    /** @return array{kind: string, label: string, destination: string, enabled: bool} */
-    private function validEntry(array $entry, string $prefix = ''): array
+    /**
+     * Checks one entry. starts_at and ends_at are optional: a value without an
+     * offset is read in the workspace time zone, an empty value clears it, and
+     * a missing key keeps the current link's schedule.
+     *
+     * @return array{kind: string, label: string, destination: string, enabled: bool, starts_at: mixed, ends_at: mixed}
+     */
+    private function validEntry(Profile $profile, array $entry, string $prefix = '', ?Link $current = null): array
     {
         $kind = (string) ($entry['kind'] ?? 'link');
         $label = trim((string) ($entry['label'] ?? ''));
         $destination = trim((string) ($entry['destination'] ?? ''));
+        $timezone = $profile->workspace->timezone ?: 'UTC';
 
         $errors = [];
         if (! in_array($kind, Link::KINDS, true)) {
@@ -146,11 +155,32 @@ class EditLinks
         if ($error = Destination::error($destination)) {
             $errors[$prefix.'destination'] = $error;
         }
+
+        $times = [];
+        foreach (['starts_at', 'ends_at'] as $field) {
+            $times[$field] = array_key_exists($field, $entry)
+                ? Schedule::parse($entry[$field], $timezone)
+                : $current?->{$field};
+            if ($times[$field] === false) {
+                $errors[$prefix.$field] = 'Enter a valid date and time ('.$timezone.'), or leave it empty.';
+            }
+        }
+        if ($times['starts_at'] && $times['ends_at'] && $times['ends_at']->lte($times['starts_at'])) {
+            $errors[$prefix.'ends_at'] = 'Choose an end time after the start time.';
+        }
+
         if ($errors) {
             throw ValidationException::withMessages($errors);
         }
 
-        return ['kind' => $kind, 'label' => $label, 'destination' => $destination, 'enabled' => filter_var($entry['enabled'] ?? true, FILTER_VALIDATE_BOOLEAN)];
+        return [
+            'kind' => $kind,
+            'label' => $label,
+            'destination' => $destination,
+            'enabled' => filter_var($entry['enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            'starts_at' => $times['starts_at'],
+            'ends_at' => $times['ends_at'],
+        ];
     }
 
     private function find(Collection $existing, string $key): Link

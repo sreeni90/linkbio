@@ -7,6 +7,7 @@ use App\Models\Profile;
 use App\Models\ProfileVersion;
 use App\Support\LinkBio\Destination;
 use App\Support\LinkBio\Metrics;
+use App\Support\LinkBio\Schedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,8 @@ class PublicProfileController extends Controller
     {
         [$profile, $version] = $this->live($handle);
         $page = $version->snapshot();
+        // Timed links outside their window are left out for this visit.
+        $page['links'] = Schedule::live($page['links'] ?? []);
 
         if (Metrics::shouldCount($request)) {
             Metrics::record($profile, DailyMetric::VIEW);
@@ -43,8 +46,9 @@ class PublicProfileController extends Controller
         [$profile, $version] = $this->live($handle);
         $link = ctype_alnum($key) ? $version->linkFor($key) : null;
 
-        // A snapshot written before a rule change is still checked before redirecting.
-        abort_unless($link && Destination::isSafe($link['destination']), 404);
+        // A snapshot written before a rule change is still checked before redirecting,
+        // and a timed link outside its window is not found.
+        abort_unless($link && Schedule::isLive($link) && Destination::isSafe($link['destination']), 404);
 
         if (Metrics::shouldCount($request)) {
             Metrics::record($profile, DailyMetric::CLICK, $key);

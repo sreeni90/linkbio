@@ -30,6 +30,9 @@
             <strong>Preview of the draft.</strong> Visitors do not see these changes until a manager publishes. Links here go straight to their address and are not counted.
             <a class="underline" href="{{ route('profiles.edit', [$workspace->slug, $profile->id]) }}">Back to the editor</a> ·
             <a class="underline" href="{{ route('profiles.preview', [$workspace->slug, $profile->id, 'width' => $width === 'wide' ? 'narrow' : 'wide']) }}">{{ $width === 'wide' ? 'Phone width' : 'Wide' }}</a>
+            @if (($hiddenBySchedule ?? 0) > 0)
+                <br>{{ $hiddenBySchedule }} {{ \Illuminate\Support\Str::plural('link', $hiddenBySchedule) }} hidden right now by {{ $hiddenBySchedule === 1 ? 'its' : 'their' }} schedule.
+            @endif
         </div>
     @endif
     <main class="mx-auto px-4 py-10 {{ $preview && $width === 'narrow' ? 'max-w-[360px] border-x border-dashed border-current/30' : 'max-w-xl' }}">
