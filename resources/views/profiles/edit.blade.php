@@ -115,6 +115,13 @@
                         @endforeach
                     </div>
                 </fieldset>
+                @if ($branding)
+                    <fieldset class="mb-4">
+                        <legend class="mb-2 text-sm font-medium">Agency credit</legend>
+                        <input type="hidden" name="agency_credit" value="0">
+                        <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="agency_credit" value="1" @checked(old('agency_credit', $profile->show_agency_credit))> Show "Page by {{ $branding->agency_name }}" at the foot of the page</label>
+                    </fieldset>
+                @endif
                 <button class="btn-primary">Save appearance</button>
             </form>
         </section>

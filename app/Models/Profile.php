@@ -28,6 +28,7 @@ class Profile extends Model
     {
         return [
             'colors_json' => 'array',
+            'show_agency_credit' => 'boolean',
             'draft_revision' => 'integer',
             'published_revision' => 'integer',
         ];

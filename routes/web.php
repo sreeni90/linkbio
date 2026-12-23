@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\InstallController;
@@ -32,6 +33,7 @@ Route::prefix('p/{handle}')->where(['handle' => '[A-Za-z0-9-]{3,30}'])->group(fu
     Route::get('/', [PublicProfileController::class, 'show'])->name('public.profile');
     Route::get('/go/{key}', [PublicProfileController::class, 'go'])->where('key', '[a-z0-9]{1,16}')->name('public.go');
     Route::get('/avatar/{hash}.png', [PublicProfileController::class, 'avatar'])->where('hash', '[a-f0-9]{12}')->name('public.avatar');
+    Route::get('/credit/{hash}.png', [PublicProfileController::class, 'creditLogo'])->where('hash', '[a-f0-9]{12}')->name('public.credit');
 });
 
 // Installer: closed until a setup secret exists, closed for good after setup.
@@ -108,6 +110,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
+
+        // Agency branding: name, logo and colour in the app, credit on public pages.
+        Route::get('/branding', [BrandingController::class, 'edit'])->name('branding.edit');
+        Route::put('/branding', [BrandingController::class, 'update'])->name('branding.update');
+        Route::post('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo.store');
+        Route::get('/branding/logo', [BrandingController::class, 'showLogo'])->name('branding.logo');
+        Route::delete('/branding', [BrandingController::class, 'destroy'])->name('branding.destroy');
 
         // LinkBio: profiles are always loaded through the current workspace.
         Route::get('/profiles', [ProfileEditorController::class, 'index'])->name('profiles.index');

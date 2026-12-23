@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 // owner_user_id is changed only by the ownership transfer action.
@@ -58,6 +59,11 @@ class Workspace extends Model
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);
+    }
+
+    public function branding(): HasOne
+    {
+        return $this->hasOne(WorkspaceBranding::class);
     }
 
     public function isOwner(User $user): bool

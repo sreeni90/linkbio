@@ -37,7 +37,7 @@ class UpdateProfile
         return $this->save($actor, $profile, ['display_name' => $name, 'bio' => $bio === '' ? null : $bio]);
     }
 
-    /** @param array{theme_key: string, colors: array<string, string>} $data */
+    /** @param array{theme_key: string, colors: array<string, string>, agency_credit?: ?bool} $data */
     public function appearance(User $actor, Profile $profile, array $data): Profile
     {
         $themes = config('linkbio.themes');
@@ -66,7 +66,13 @@ class UpdateProfile
 
         $overrides = array_diff_assoc($colors, array_intersect_key($themes[$key], $colors));
 
-        return $this->save($actor, $profile, ['theme_key' => $key, 'colors_json' => $overrides ?: null]);
+        $values = ['theme_key' => $key, 'colors_json' => $overrides ?: null];
+        // Only sent when the workspace has agency branding; otherwise the current choice is kept.
+        if (isset($data['agency_credit'])) {
+            $values['show_agency_credit'] = (bool) $data['agency_credit'];
+        }
+
+        return $this->save($actor, $profile, $values);
     }
 
     /** @param array{x?: float, y?: float, zoom?: float} $crop */

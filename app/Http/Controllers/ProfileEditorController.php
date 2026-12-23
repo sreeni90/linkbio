@@ -10,6 +10,7 @@ use App\Actions\LinkBio\UnpublishProfile;
 use App\Actions\LinkBio\UpdateProfile;
 use App\Models\Profile;
 use App\Support\CurrentWorkspace;
+use App\Support\LinkBio\AgencyCredit;
 use App\Support\LinkBio\Avatar;
 use App\Support\LinkBio\Schedule;
 use App\Support\LinkBio\Snapshot;
@@ -62,6 +63,7 @@ class ProfileEditorController extends Controller
             'profile' => $record,
             'themes' => config('linkbio.themes'),
             'avatarSupported' => Avatar::supported(),
+            'branding' => $current->workspace->branding,
         ]);
     }
 
@@ -86,6 +88,7 @@ class ProfileEditorController extends Controller
         $update->appearance($request->user(), $record, [
             'theme_key' => $request->string('theme_key')->toString(),
             'colors' => $request->boolean('custom_colors') ? (array) $request->input('colors', []) : [],
+            'agency_credit' => $request->has('agency_credit') ? $request->boolean('agency_credit') : null,
         ]);
 
         return $this->back($current, $record, 'Appearance saved to the draft.');
@@ -171,6 +174,7 @@ class ProfileEditorController extends Controller
             'profile' => $record,
             'workspace' => $current->workspace,
             'avatarUrl' => $snapshot['avatar'] ? route('profiles.avatar', [$current->workspace->slug, $record->id]) : null,
+            'credit' => AgencyCredit::for($record, $snapshot, fn () => route('branding.logo', $current->workspace->slug)),
         ]);
     }
 

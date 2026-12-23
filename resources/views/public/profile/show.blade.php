@@ -66,6 +66,21 @@
                 @endforeach
             </ul>
         @endif
+
+        @if ($credit = ($credit ?? null))
+            <footer class="mt-12 flex flex-wrap items-center justify-center gap-2 text-sm opacity-80">
+                @if ($credit['logo'])
+                    <img src="{{ $credit['logo'] }}" alt="" class="h-6 w-auto max-w-24 object-contain">
+                @endif
+                <span>Page by
+                    @if ($credit['url'])
+                        <a href="{{ $credit['url'] }}" rel="noopener noreferrer nofollow" @if ($preview) target="_blank" @endif class="underline underline-offset-4">{{ $credit['name'] }}</a>
+                    @else
+                        {{ $credit['name'] }}
+                    @endif
+                </span>
+            </footer>
+        @endif
     </main>
 </body>
 </html>

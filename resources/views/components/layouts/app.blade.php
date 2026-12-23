@@ -12,9 +12,12 @@
         if ($role && $role->atLeast(\App\Enums\Role::Manager)) {
             $links[] = ['Activity', route('activity.index', $workspace->slug), request()->routeIs('activity.*')];
             $links[] = ['Settings', route('workspaces.settings', $workspace->slug), request()->routeIs('workspaces.settings')];
+            $links[] = ['Branding', route('branding.edit', $workspace->slug), request()->routeIs('branding.*')];
         }
     }
     $workspaces = $user?->workspaces()->get() ?? collect();
+    // Agency branding replaces the app name in the header for this workspace's members.
+    $branding = $workspace?->branding;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -29,8 +32,22 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900">Skip to main content</a>
 
     <header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+        @if ($branding?->accent_color)
+            {{-- Validated #rrggbb with readable white text, so it is safe in a style attribute. --}}
+            <div class="h-1.5" style="background-color: {{ $branding->accent_color }}" aria-hidden="true"></div>
+        @endif
         <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
-            <a href="{{ route('dashboard') }}" class="mr-auto font-semibold">{{ config('app.name') }}</a>
+            @if ($branding)
+                <a href="{{ route('dashboard') }}" class="mr-auto flex min-w-0 items-center gap-2 font-semibold">
+                    @if ($branding->logo_path)
+                        <img src="{{ route('branding.logo', $workspace->slug) }}" alt="" class="h-8 w-auto max-w-32 rounded bg-white object-contain p-0.5">
+                    @endif
+                    <span class="break-words">{{ $branding->agency_name }}</span>
+                    <span class="text-xs font-normal text-zinc-600 dark:text-zinc-400">on {{ config('app.name') }}</span>
+                </a>
+            @else
+                <a href="{{ route('dashboard') }}" class="mr-auto font-semibold">{{ config('app.name') }}</a>
+            @endif
 
             {{-- Mobile navigation: a native disclosure works with keyboard and without scripts. --}}
             <details class="w-full sm:hidden" id="mobile-nav">

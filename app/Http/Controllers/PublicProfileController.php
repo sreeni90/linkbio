@@ -6,6 +6,7 @@ use App\Models\DailyMetric;
 use App\Models\Profile;
 use App\Models\ProfileDomain;
 use App\Models\ProfileVersion;
+use App\Support\LinkBio\AgencyCredit;
 use App\Support\LinkBio\Destination;
 use App\Support\LinkBio\Metrics;
 use App\Support\LinkBio\Schedule;
@@ -29,7 +30,8 @@ class PublicProfileController extends Controller
 
         return $this->page($request, $profile, $version,
             fn (string $key) => route('public.go', [$profile->handle, $key]),
-            fn (string $hash) => route('public.avatar', [$profile->handle, $hash]));
+            fn (string $hash) => route('public.avatar', [$profile->handle, $hash]),
+            fn (string $hash) => route('public.credit', [$profile->handle, $hash]));
     }
 
     public function go(Request $request, string $handle, string $key): RedirectResponse
@@ -44,6 +46,13 @@ class PublicProfileController extends Controller
         [, $version] = $this->live($handle);
 
         return $this->avatarImage($version, $hash);
+    }
+
+    public function creditLogo(string $handle, string $hash): Response
+    {
+        [$profile, $version] = $this->live($handle);
+
+        return $this->creditImage($profile, $version, $hash);
     }
 
     /**
@@ -61,7 +70,7 @@ class PublicProfileController extends Controller
         $path = trim($request->path(), '/');
 
         if ($path === '') {
-            return $this->page($request, $profile, $version, fn (string $key) => '/go/'.$key, fn (string $hash) => '/avatar/'.$hash.'.png');
+            return $this->page($request, $profile, $version, fn (string $key) => '/go/'.$key, fn (string $hash) => '/avatar/'.$hash.'.png', fn (string $hash) => '/credit/'.$hash.'.png');
         }
         if (preg_match('#^go/([a-z0-9]{1,16})$#', $path, $m)) {
             return $this->redirect($request, $profile, $version, $m[1]);
@@ -69,12 +78,19 @@ class PublicProfileController extends Controller
         if (preg_match('#^avatar/([a-f0-9]{12})\.png$#', $path, $m)) {
             return $this->avatarImage($version, $m[1]);
         }
+        if (preg_match('#^credit/([a-f0-9]{12})\.png$#', $path, $m)) {
+            return $this->creditImage($profile, $version, $m[1]);
+        }
 
         abort(404);
     }
 
-    /** @param Closure(string): string $goUrl @param Closure(string): string $avatarUrl */
-    private function page(Request $request, Profile $profile, ProfileVersion $version, Closure $goUrl, Closure $avatarUrl): Response
+    /**
+     * @param  Closure(string): string  $goUrl
+     * @param  Closure(string): string  $avatarUrl
+     * @param  Closure(string): string  $creditLogoUrl
+     */
+    private function page(Request $request, Profile $profile, ProfileVersion $version, Closure $goUrl, Closure $avatarUrl, Closure $creditLogoUrl): Response
     {
         $page = $version->snapshot();
         // Timed links outside their window are left out for this visit.
@@ -91,6 +107,7 @@ class PublicProfileController extends Controller
             'goUrl' => $goUrl,
             'canonical' => $profile->canonicalAddress(),
             'avatarUrl' => $page['avatar'] ? $avatarUrl($page['avatar']['hash']) : null,
+            'credit' => AgencyCredit::for($profile, $page, $creditLogoUrl),
         ]);
 
         return $this->publicHeaders($response);
@@ -122,6 +139,20 @@ class PublicProfileController extends Controller
         abort_unless($avatar && hash_equals($avatar['hash'], $hash) && Storage::disk('local')->exists($avatar['path']), 404);
 
         return response(Storage::disk('local')->get($avatar['path']), 200, [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'public, max-age=86400',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
+    }
+
+    /** The agency logo, only for a published page that shows the credit. */
+    private function creditImage(Profile $profile, ProfileVersion $version, string $hash): Response
+    {
+        $branding = $profile->workspace->branding;
+        abort_unless(($version->snapshot()['agency_credit'] ?? false) && $branding?->logoHash()
+            && hash_equals($branding->logoHash(), $hash) && Storage::disk('local')->exists($branding->logo_path), 404);
+
+        return response(Storage::disk('local')->get($branding->logo_path), 200, [
             'Content-Type' => 'image/png',
             'Cache-Control' => 'public, max-age=86400',
             'Content-Security-Policy' => "default-src 'none'; sandbox",

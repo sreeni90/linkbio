@@ -74,6 +74,12 @@ class WorkspacePolicy
         return $this->atLeast($user, $workspace, Role::Owner);
     }
 
+    /** Agency branding changes what every member and visitor sees, so it is a manager's decision. */
+    public function manageBranding(User $user, Workspace $workspace): bool
+    {
+        return $this->atLeast($user, $workspace, Role::Manager);
+    }
+
     public function createProfile(User $user, Workspace $workspace): bool
     {
         return $this->atLeast($user, $workspace, Role::Member);
